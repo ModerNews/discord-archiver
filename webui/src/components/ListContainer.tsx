@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { CircularProgress, Collapse, Divider, IconButton, List, ListItemButton, ListItemAvatar, ListItemIcon, ListItemText, Paper, Stack, Typography, styled } from '@mui/material'
+import { type SxProps, type Theme, CircularProgress, Collapse, Divider, IconButton, List, ListItemButton, ListItemAvatar, ListItemIcon, ListItemText, Paper, Stack, Typography, styled } from '@mui/material'
 
 export const StyledList = styled(List)(({ theme }) => ({
   paddingTop: 0,
@@ -32,20 +32,25 @@ interface Props {
   title: string;
   loading?: boolean;
   action?: { icon: string; onClick: () => void };
+  sx?: SxProps<Theme>;
   children?: ReactNode;
 }
 
-export default function ListContainer({ title, loading, action, children }: Props) {
+export default function ListContainer({ title, loading, action, sx, children }: Props) {
   return (
     <Paper
-      sx={{
-        px: 3,
-        py: 2,
-        borderRadius: 3,
-        minHeight: 0,
-        display: "flex",
-        flexDirection: "column",
-      }}
+      sx={[
+        {
+          px: 3,
+          py: 2,
+          borderRadius: 3,
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+        },
+        ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+      ]}
     >
       <Stack
         direction="row"
@@ -61,14 +66,14 @@ export default function ListContainer({ title, loading, action, children }: Prop
           </IconButton>
         )}
       </Stack>
-      <Collapse in={!!(children || loading)}>
+      <Collapse in={!!(children || loading)} sx={{ minHeight: 0, flexShrink: 1, display: 'flex', flexDirection: 'column', '& .MuiCollapse-wrapper': { minHeight: 0, flex: 1, display: 'flex', flexDirection: 'column' }, '& .MuiCollapse-wrapperInner': { minHeight: 0, flex: 1, display: 'flex', flexDirection: 'column' } }}>
         <Divider sx={{ borderColor: "divider", my: 2 }} />
         {loading ? (
           <Stack sx={{ alignItems: "center", justifyContent: "center", py: 4 }}>
             <CircularProgress size={32} />
           </Stack>
         ) : (
-          <Stack sx={{ overflowY: "auto" }}>
+          <Stack sx={{ overflowY: "auto", minHeight: 0 }}>
             {children}
           </Stack>
         )}

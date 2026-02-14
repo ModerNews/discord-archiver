@@ -1,4 +1,6 @@
 import {
+  type SxProps,
+  type Theme,
   Checkbox,
   Collapse,
   Typography,
@@ -17,6 +19,7 @@ interface Props {
   title: string;
   items: ChannelMap | null;
   loading?: boolean;
+  sx?: SxProps<Theme>;
   onRefresh?: () => void;
 }
 
@@ -24,6 +27,7 @@ export default function MultipleChoiceListContainer({
   title,
   items,
   loading,
+  sx,
   onRefresh,
 }: Props) {
   const [selectedChannels, setSelectedChannels] = useState<Set<string>>(new Set())
@@ -74,7 +78,7 @@ export default function MultipleChoiceListContainer({
 
   if (!items || (isEmpty && !loading)) {
     return (
-      <ListContainer title={title} loading={loading} action={action}>
+      <ListContainer title={title} loading={loading} action={action} sx={sx}>
         {isEmpty && (
           <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: "center" }}>
             No channels found
@@ -85,7 +89,7 @@ export default function MultipleChoiceListContainer({
   }
 
   return (
-    <ListContainer title={title} loading={loading} action={action}>
+    <ListContainer title={title} loading={loading} action={action} sx={sx}>
       <StyledList>
         {entries!.map(([categoryName, channels]) => {
           const selectedCount = channels.filter((ch) => selectedChannels.has(ch.id)).length;

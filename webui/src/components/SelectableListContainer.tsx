@@ -1,4 +1,6 @@
 import {
+  type SxProps,
+  type Theme,
   Avatar,
   Collapse,
   Radio,
@@ -16,6 +18,7 @@ interface Props {
   title: string;
   items: ListItem[];
   loading?: boolean;
+  sx?: SxProps<Theme>;
   onSelect?: (id: string | null) => void;
   onRefresh?: () => void;
 }
@@ -24,6 +27,7 @@ export default function SelectableListContainer({
   title,
   items,
   loading,
+  sx,
   onSelect,
   onRefresh,
 }: Props) {
@@ -40,6 +44,7 @@ export default function SelectableListContainer({
       title={title}
       loading={loading}
       action={onRefresh ? { icon: "refresh", onClick: onRefresh } : undefined}
+      sx={sx}
     >
       <StyledList>
         {items.map((item) => (

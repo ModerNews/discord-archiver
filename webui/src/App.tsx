@@ -19,7 +19,7 @@ function App() {
     <Stack
         spacing = {2.5}
         justifyContent="flex-start"
-        sx={{ height: '100%', px: 5, py: 4 }}
+        sx={{ height: '100%', px: 5, py: 4, boxSizing: 'border-box', overflow: 'hidden' }}
     >
         <Stack
             spacing={2.5}
@@ -36,18 +36,30 @@ function App() {
             </Stack>
             <Subtitle1Button variant='contained' onClick={() => setCount(count + 1)} startIcon={<span className="material-symbols-outlined">add</span>}>Invite Bot to Server</Subtitle1Button>
         </Stack>
-        <SelectableListContainer
-            title='1. Choose a server:'
-            items={servers ?? []}
-            loading={serversLoading}
-            onSelect={setSelectedServer}
-            onRefresh={refreshServers}
-        />
-        <MultipleChoiceListContainer
-            title='2. Choose channels:'
-            items={selectedServer ? (channels ?? null) : null}
-            loading={channelsLoading}
-        />
+        <Stack spacing={2.5} sx={{ flexGrow: 1, minHeight: 0 }}>
+            <SelectableListContainer
+                sx={selectedServer ? { flexShrink: 0 } : undefined}
+                title='1. Choose a server:'
+                items={servers ?? []}
+                loading={serversLoading}
+                onSelect={setSelectedServer}
+                onRefresh={refreshServers}
+            />
+            <MultipleChoiceListContainer
+                title='2. Choose channels:'
+                items={selectedServer ? (channels ?? null) : null}
+                loading={channelsLoading}
+            />
+        </Stack>
+        <Subtitle1Button
+            variant='contained'
+            startIcon={<span className="material-symbols-outlined">archive</span>}
+            sx={{
+                mt: 'auto',
+                mb: 'env(safe-area-inset-bottom, 16px)',
+                width: "100%"
+            }}
+        >Start Archiving</Subtitle1Button>
     </Stack>
   )
 }
