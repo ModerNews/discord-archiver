@@ -14,6 +14,16 @@ export function useAPI<T>(path: string | null): UseAPIResult<T> {
   const [loading, setLoading] = useState(path !== null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [prevPath, setPrevPath] = useState(path);
+
+  // Synchronously reset state when path changes so there's no
+  // stale frame between the prop change and the effect firing.
+  if (prevPath !== path) {
+    setPrevPath(path);
+    setData(null);
+    setLoading(path !== null);
+    setError(null);
+  }
 
   const refetch = useCallback(() => setTick((t) => t + 1), []);
 

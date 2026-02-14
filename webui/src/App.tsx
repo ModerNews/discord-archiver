@@ -13,7 +13,7 @@ function App() {
   const [count, setCount] = useState(0)
   const [selectedServer, setSelectedServer] = useState<string | null>(null)
   const { data: servers, loading: serversLoading, refetch: refreshServers } = useAPI<ListItem[]>('servers/list')
-  const { data: channels, loading: channelsLoading } = useAPI<ChannelMap>(selectedServer ? `servers/${selectedServer}/channels` : null)
+  const { data: channels, loading: channelsLoading, error: channelsError } = useAPI<ChannelMap>(selectedServer ? `servers/${selectedServer}/channels` : null)
 
   return (
     <Stack
@@ -49,6 +49,7 @@ function App() {
                 title='2. Choose channels:'
                 items={selectedServer ? (channels ?? null) : null}
                 loading={channelsLoading}
+                error={channelsError}
             />
         </Stack>
         <Subtitle1Button

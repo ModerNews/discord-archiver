@@ -112,6 +112,7 @@ interface Props {
   title: string;
   items: ChannelMap | null;
   loading?: boolean;
+  error?: string | null;
   sx?: SxProps<Theme>;
   onRefresh?: () => void;
 }
@@ -120,6 +121,7 @@ export default function MultipleChoiceListContainer({
   title,
   items,
   loading,
+  error,
   sx,
   onRefresh,
 }: Props) {
@@ -172,11 +174,15 @@ export default function MultipleChoiceListContainer({
   if (!items || (isEmpty && !loading)) {
     return (
       <ListContainer title={title} loading={loading} action={action} sx={sx}>
-        {isEmpty && (
+        {error ? (
+          <Typography variant="body2" color="error" sx={{ py: 2, textAlign: "center" }}>
+            {error}
+          </Typography>
+        ) : isEmpty ? (
           <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: "center" }}>
             No channels found
           </Typography>
-        )}
+        ) : null}
       </ListContainer>
     );
   }

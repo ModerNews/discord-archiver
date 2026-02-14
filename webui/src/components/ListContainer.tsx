@@ -66,7 +66,21 @@ export default function ListContainer({ title, loading, action, sx, children }: 
           </IconButton>
         )}
       </Stack>
-      <Collapse in={!!(children || loading)} sx={{ minHeight: 0, flexShrink: 1, display: 'flex', flexDirection: 'column', '& .MuiCollapse-wrapper': { minHeight: 0, flex: 1, display: 'flex', flexDirection: 'column' }, '& .MuiCollapse-wrapperInner': { minHeight: 0, flex: 1, display: 'flex', flexDirection: 'column' } }}>
+      <Collapse
+        in={!!(children || loading)}
+        timeout={loading && !children ? 0 : undefined}
+        sx={{
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
+          "& .MuiCollapse-wrapper, & .MuiCollapse-wrapperInner": {
+            minHeight: 0,
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+          },
+        }}
+      >
         <Divider sx={{ borderColor: "divider", my: 2 }} />
         {loading ? (
           <Stack sx={{ alignItems: "center", justifyContent: "center", py: 4 }}>
