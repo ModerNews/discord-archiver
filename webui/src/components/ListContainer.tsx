@@ -1,40 +1,78 @@
-import {Paper, Stack, Typography, Divider} from '@mui/material'
+import { type ReactNode } from 'react'
+import { CircularProgress, Collapse, Divider, IconButton, List, ListItemButton, ListItemAvatar, ListItemIcon, ListItemText, Paper, Stack, Typography, styled } from '@mui/material'
 
-export default function ListContainer({ title, children }: { title: string; children: React.ReactNode[] }) {
-  const hasChildren = children && children.length > 0;
+export const StyledList = styled(List)(({ theme }) => ({
+  paddingTop: 0,
+  paddingRight: theme.spacing(2),
+  paddingLeft: theme.spacing(2),
+  paddingBottom: theme.spacing(2),
+}));
 
+export const StyledListItemButton = styled(ListItemButton)(({ theme }) => ({
+  borderRadius: theme.spacing(3),
+  padding: theme.spacing(1, 2),
+}));
+
+export const StyledListItemAvatar = styled(ListItemAvatar)(({ theme }) => ({
+  minWidth: 0,
+  paddingLeft: theme.spacing(1),
+  paddingRight: theme.spacing(3),
+}));
+
+export const StyledListItemIcon = styled(ListItemIcon)(() => ({
+  minWidth: 0,
+  color: "inherit",
+}));
+
+export const StyledListItemText = styled(ListItemText)({
+  minWidth: 0,
+});
+
+interface Props {
+  title: string;
+  loading?: boolean;
+  action?: { icon: string; onClick: () => void };
+  children?: ReactNode;
+}
+
+export default function ListContainer({ title, loading, action, children }: Props) {
   return (
-    <Paper sx={{ 
-            px: 3,
-            py: 2,
-            borderRadius: 3,
-        }}
+    <Paper
+      sx={{
+        px: 3,
+        py: 2,
+        borderRadius: 3,
+        minHeight: 0,
+        display: "flex",
+        flexDirection: "column",
+      }}
     >
-      <Stack 
-        spacing={2} 
-        alignItems='flex-start'
-        sx={{
-            overflowY: hasChildren ? 'auto' : 'visible',
-        }}
-        divider={<Divider sx={{ borderColor: '#949BA4' }} />}
+      <Stack
+        direction="row"
+        justifyContent="space-between"
+        alignItems="center"
       >
-        <Typography 
-            variant='subtitle1'
-        >
-            {title}
-        </Typography>
-        
-        {hasChildren && (
-          <Stack 
-            spacing={1.5}
-            sx={{
-                width: '100%',
-            }}
-          >
+        <Typography variant="subtitle1">{title}</Typography>
+        {action && (
+          <IconButton size="small" onClick={action.onClick} sx={{ color: "text.secondary" }}>
+            <span className="material-symbols-outlined" style={{ fontSize: "1.25rem" }}>
+              {action.icon}
+            </span>
+          </IconButton>
+        )}
+      </Stack>
+      <Collapse in={!!(children || loading)}>
+        <Divider sx={{ borderColor: "divider", my: 2 }} />
+        {loading ? (
+          <Stack sx={{ alignItems: "center", justifyContent: "center", py: 4 }}>
+            <CircularProgress size={32} />
+          </Stack>
+        ) : (
+          <Stack sx={{ overflowY: "auto" }}>
             {children}
           </Stack>
         )}
-      </Stack>
+      </Collapse>
     </Paper>
   );
 }

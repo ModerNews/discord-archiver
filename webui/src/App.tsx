@@ -2,14 +2,21 @@ import { useState } from 'react'
 import {Stack, Typography} from '@mui/material'
 import { Subtitle1Button } from './components/Buttons'
 import StatusIndicator from './components/StatusIndicator'
-import ListContainer from './components/ListContainer'
+import SelectableListContainer from './components/SelectableListContainer'
+import MultipleChoiceListContainer from './components/MultipleChoiceListContainer'
+import type { ListItem } from './components/SelectableListContainer'
+import type { ChannelMap } from './components/MultipleChoiceListContainer'
+import { useAPI } from './hooks/useAPI'
 import './App.css'
 
 function App() {
   const [count, setCount] = useState(0)
+  const [selectedServer, setSelectedServer] = useState<string | null>(null)
+  const { data: servers, loading: serversLoading, refetch: refreshServers } = useAPI<ListItem[]>('servers/list')
+  const { data: channels, loading: channelsLoading } = useAPI<ChannelMap>(selectedServer ? `servers/${selectedServer}/channels` : null)
 
   return (
-    <Stack 
+    <Stack
         spacing = {2.5}
         justifyContent="flex-start"
         sx={{ height: '100%', px: 5, py: 4 }}
@@ -29,8 +36,18 @@ function App() {
             </Stack>
             <Subtitle1Button variant='contained' onClick={() => setCount(count + 1)} startIcon={<span className="material-symbols-outlined">add</span>}>Invite Bot to Server</Subtitle1Button>
         </Stack>
-        <ListContainer title='1. Select Server'/>
-        <ListContainer title='2. Select Channels'/>
+        <SelectableListContainer
+            title='1. Choose a server:'
+            items={servers ?? []}
+            loading={serversLoading}
+            onSelect={setSelectedServer}
+            onRefresh={refreshServers}
+        />
+        <MultipleChoiceListContainer
+            title='2. Choose channels:'
+            items={selectedServer ? (channels ?? null) : null}
+            loading={channelsLoading}
+        />
     </Stack>
   )
 }
