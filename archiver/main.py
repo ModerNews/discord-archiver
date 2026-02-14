@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -10,15 +11,13 @@ from pathlib import Path
 import aiohttp
 import asyncio
 import discord
+from aiohttp import web
 from discord import Client
 
-from models import Author, Attachment, Reaction, Message, ChannelArchive
+from models import Author, Attachment, Reaction, Message, ChannelArchive, TaskDefinition
 
 discord.utils.setup_logging(level=logging.INFO)
 log = logging.getLogger(__name__)
-
-RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
-SOCKET_PATH = os.path.join(RUNTIME_DIR, "discord-archiver.sock")
 
 DATA_HOME = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
 ARCHIVE_ROOT = DATA_HOME / "discord-archiver"
@@ -169,39 +168,81 @@ async def archive_channel(channel_id: int, limit: int | None = None):
     stats.log_summary()
 
 
-async def handle_socket(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
-    while True:
-        data = await reader.read(4096)
-        if not data:
-            break
-        message = data.decode().strip()
-        if not message:
-            continue
+@web.middleware
+async def cors_middleware(request: web.Request, handler):
+    if request.method == "OPTIONS":
+        resp = web.Response()
+    else:
+        resp = await handler(request)
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    return resp
 
-        log.info("Received %r", message)
 
-        parts = message.split()
-        command = parts[0]
+async def get_servers(request: web.Request) -> web.Response:
+    servers = [
+        {
+            "id": str(guild.id),
+            "name": guild.name,
+            "image": guild.icon.url if guild.icon else "",
+        }
+        for guild in client.guilds
+    ]
+    return web.json_response(servers)
 
-        if command == "archive_channel":
-            channel_id = int(parts[1])
-            limit = int(parts[2]) if len(parts) > 2 else None
-            asyncio.create_task(archive_channel(channel_id, limit))
-        else:
-            log.warning("Unknown command: %s", command)
 
-    writer.close()
-    await writer.wait_closed()
+async def get_channels(request: web.Request) -> web.Response:
+    guild_id = int(request.match_info["id"])
+    guild = client.get_guild(guild_id)
+    if guild is None:
+        return web.json_response({"error": "Guild not found"}, status=404)
+
+    grouped: dict[str, list[dict]] = defaultdict(list)
+    for channel in guild.text_channels:
+        category = channel.category.name if channel.category else "Uncategorized"
+        grouped[category].append({"id": str(channel.id), "name": channel.name})
+
+    return web.json_response(dict(grouped))
+
+
+async def post_archive(request: web.Request) -> web.Response:
+    body = await request.json()
+    task = TaskDefinition(**body)
+    for channel_id in task.channels:
+        asyncio.create_task(archive_channel(int(channel_id)))
+    return web.json_response({"status": "started"})
+
+
+async def get_health(request: web.Request) -> web.Response:
+    return web.json_response({
+        "user": str(client.user),
+        "logged_in": client.user is not None,
+    })
+
+
+def create_app() -> web.Application:
+    app = web.Application(middlewares=[cors_middleware])
+    app.router.add_get("/health", get_health)
+    app.router.add_get("/servers/list", get_servers)
+    app.router.add_get("/servers/{id}/channels", get_channels)
+    app.router.add_post("/archive", post_archive)
+    return app
 
 
 async def main():
-    server = await asyncio.start_unix_server(handle_socket, SOCKET_PATH)
+    app = create_app()
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "localhost", 8080)
 
-    async with server, client:
-        await client.login("")
+    async with client:
+        await client.login(os.environ["DISCORD_TOKEN"])
+        print("Logged in as", client.user)
         log.info("Logged in as %s", client.user)
-
-        await server.serve_forever()
+        await site.start()
+        log.info("HTTP server listening on http://localhost:8080")
+        await asyncio.Event().wait()
 
 
 if __name__ == "__main__":
