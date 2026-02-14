@@ -1,0 +1,16 @@
+{
+  "General": [
+    { "id": "101", "name": "general" },
+    { "id": "102", "name": "random" },
+    { "id": "103", "name": "announcements" }
+  ],
+  "Voice Channels": [
+    { "id": "201", "name": "voice-chat" },
+    { "id": "202", "name": "music" }
+  ],
+  "Development": [
+    { "id": "301", "name": "dev-talk" },
+    { "id": "302", "name": "code-review" },
+    { "id": "303", "name": "ci-cd" }
+  ]
+}
