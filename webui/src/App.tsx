@@ -1,34 +1,37 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
+import {Stack, Typography} from '@mui/material'
+import { Subtitle1Button } from './components/Buttons'
+import StatusIndicator from './components/StatusIndicator'
+import ListContainer from './components/ListContainer'
 import './App.css'
 
 function App() {
   const [count, setCount] = useState(0)
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
+    <Stack 
+        spacing = {2.5}
+        justifyContent="flex-start"
+        sx={{ height: '100%', px: 5, py: 4 }}
+    >
+        <Stack
+            spacing={2.5}
+        >
+            <Stack
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                }}
+            >
+                <Typography variant='h5'>Discord Archiver</Typography>
+                <StatusIndicator />
+            </Stack>
+            <Subtitle1Button variant='contained' onClick={() => setCount(count + 1)} startIcon={<span className="material-symbols-outlined">add</span>}>Invite Bot to Server</Subtitle1Button>
+        </Stack>
+        <ListContainer title='1. Select Server'/>
+        <ListContainer title='2. Select Channels'/>
+    </Stack>
   )
 }
 
