@@ -123,30 +123,28 @@ async def download_attachment(
         stats.attachments_failed += 1
 
 
-async def archive_channel(channel_id: int, limit: int | None = None):
+async def archive_channel(channel_id: int, stats: ArchiveStats):
     channel = await client.fetch_channel(channel_id)
     if not isinstance(channel, discord.TextChannel):
         log.error("Channel %s is not a text channel (got %s)", channel_id, type(channel).__name__)
         return
 
-    log.info("Archiving channel #%s (%s), limit=%s", channel.name, channel_id, limit)
+    log.info("Archiving channel #%s (%s)", channel.name, channel_id)
 
-    stats = ArchiveStats()
     messages: list[Message] = []
     download_pairs: list[tuple[str, Path]] = []
     channel_dir = ARCHIVE_ROOT / str(channel_id)
 
-    async for msg in channel.history(limit=limit, oldest_first=True):
+    async for msg in channel.history(limit=None, oldest_first=True):
         serialized = serialize_message(msg)
         messages.append(serialized)
         for att in serialized.attachments:
             download_pairs.append((att.url, channel_dir / att.local_path))
 
-    stats.messages = len(messages)
-    stats.attachments_total = len(download_pairs)
-    log.info("Fetched %d messages, %d attachments to download", stats.messages, stats.attachments_total)
+    stats.messages += len(messages)
+    stats.attachments_total += len(download_pairs)
+    log.info("Fetched %d messages, %d attachments to download", len(messages), len(download_pairs))
 
-    # Download attachments in parallel
     if download_pairs:
         async with aiohttp.ClientSession() as session:
             tasks = [
@@ -165,6 +163,13 @@ async def archive_channel(channel_id: int, limit: int | None = None):
     channel_dir.mkdir(parents=True, exist_ok=True)
     json_path = channel_dir / "messages.json"
     json_path.write_text(archive.model_dump_json(indent=2))
+
+
+async def run_archive_task(task: TaskDefinition):
+    stats = ArchiveStats()
+    log.info("Processing archive task: %d channels", len(task.channels))
+    for channel_id in task.channels:
+        await archive_channel(int(channel_id), stats)
     stats.log_summary()
 
 
@@ -209,8 +214,7 @@ async def get_channels(request: web.Request) -> web.Response:
 async def post_archive(request: web.Request) -> web.Response:
     body = await request.json()
     task = TaskDefinition(**body)
-    for channel_id in task.channels:
-        asyncio.create_task(archive_channel(int(channel_id)))
+    asyncio.create_task(run_archive_task(task))
     return web.json_response({"status": "started"})
 
 
