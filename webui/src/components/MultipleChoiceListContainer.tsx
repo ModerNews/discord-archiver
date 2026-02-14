@@ -6,7 +6,7 @@ import {
   Typography,
 } from "@mui/material";
 import ListContainer, { StyledList, StyledListItemButton, StyledListItemIcon, StyledListItemText } from "./ListContainer";
-import { useState } from "react";
+import { memo, useCallback, useState } from "react";
 
 export interface Channel {
   id: string;
@@ -14,6 +14,99 @@ export interface Channel {
 }
 
 export type ChannelMap = Record<string, Channel[]>;
+
+interface ChannelRowProps {
+  channel: Channel;
+  selected: boolean;
+  onToggle: (id: string) => void;
+}
+
+const ChannelRow = memo(function ChannelRow({ channel, selected, onToggle }: ChannelRowProps) {
+  return (
+    <StyledListItemButton
+      sx={[
+        { py: 0, pl: 6 },
+        selected && { color: "primary.main" },
+      ]}
+      onClick={() => onToggle(channel.id)}
+    >
+      <StyledListItemIcon>
+        <span className="material-symbols-outlined" style={{ fontSize: "1.25rem" }}>
+          tag
+        </span>
+      </StyledListItemIcon>
+      <StyledListItemText primary={channel.name} />
+      <Checkbox
+        size="small"
+        sx={{ p: 1 }}
+        checked={selected}
+        onClick={(e) => e.stopPropagation()}
+        onChange={() => onToggle(channel.id)}
+      />
+    </StyledListItemButton>
+  );
+});
+
+interface CategoryGroupProps {
+  categoryName: string;
+  channels: Channel[];
+  allSelected: boolean;
+  someSelected: boolean;
+  collapsed: boolean;
+  selectedChannels: Set<string>;
+  onToggleChannel: (id: string) => void;
+  onToggleCategory: (channels: Channel[]) => void;
+  onToggleCollapse: (name: string) => void;
+}
+
+const CategoryGroup = memo(function CategoryGroup({
+  categoryName,
+  channels,
+  allSelected,
+  someSelected,
+  collapsed,
+  selectedChannels,
+  onToggleChannel,
+  onToggleCategory,
+  onToggleCollapse,
+}: CategoryGroupProps) {
+  return (
+    <div>
+      <StyledListItemButton
+        sx={[
+          { py: 0 },
+          allSelected && { color: "primary.main" },
+        ]}
+        onClick={() => onToggleCollapse(categoryName)}
+      >
+        <StyledListItemIcon>
+          <span className="material-symbols-outlined" style={{ fontSize: "1.25rem" }}>
+            {collapsed ? "chevron_right" : "expand_more"}
+          </span>
+        </StyledListItemIcon>
+        <StyledListItemText primary={categoryName} />
+        <Checkbox
+          size="small"
+          sx={{ p: 1 }}
+          checked={allSelected}
+          indeterminate={someSelected}
+          onClick={(e) => e.stopPropagation()}
+          onChange={() => onToggleCategory(channels)}
+        />
+      </StyledListItemButton>
+      <Collapse in={!collapsed}>
+        {channels.map((channel) => (
+          <ChannelRow
+            key={channel.id}
+            channel={channel}
+            selected={selectedChannels.has(channel.id)}
+            onToggle={onToggleChannel}
+          />
+        ))}
+      </Collapse>
+    </div>
+  );
+});
 
 interface Props {
   title: string;
@@ -33,7 +126,7 @@ export default function MultipleChoiceListContainer({
   const [selectedChannels, setSelectedChannels] = useState<Set<string>>(new Set())
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set())
 
-  const toggleChannel = (id: string) => {
+  const toggleChannel = useCallback((id: string) => {
     setSelectedChannels((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
@@ -43,9 +136,9 @@ export default function MultipleChoiceListContainer({
       }
       return next;
     });
-  };
+  }, []);
 
-  const toggleCategory = (channels: Channel[]) => {
+  const toggleCategory = useCallback((channels: Channel[]) => {
     setSelectedChannels((prev) => {
       const next = new Set(prev);
       const allSelected = channels.every((ch) => prev.has(ch.id));
@@ -58,9 +151,9 @@ export default function MultipleChoiceListContainer({
       }
       return next;
     });
-  };
+  }, []);
 
-  const toggleCollapse = (categoryName: string) => {
+  const toggleCollapse = useCallback((categoryName: string) => {
     setCollapsedCategories((prev) => {
       const next = new Set(prev);
       if (next.has(categoryName)) {
@@ -70,7 +163,7 @@ export default function MultipleChoiceListContainer({
       }
       return next;
     });
-  };
+  }, []);
 
   const action = onRefresh ? { icon: "refresh", onClick: onRefresh } : undefined;
   const entries = items ? Object.entries(items) : null;
@@ -98,56 +191,18 @@ export default function MultipleChoiceListContainer({
           const collapsed = collapsedCategories.has(categoryName);
 
           return (
-            <div key={categoryName}>
-              <StyledListItemButton
-                sx={[
-                  { py: 0 },
-                  allSelected && { color: "primary.main" },
-                ]}
-                onClick={() => toggleCollapse(categoryName)}
-              >
-                <StyledListItemIcon>
-                  <span className="material-symbols-outlined" style={{ fontSize: "1.25rem" }}>
-                    {collapsed ? "chevron_right" : "expand_more"}
-                  </span>
-                </StyledListItemIcon>
-                <StyledListItemText primary={categoryName} />
-                <Checkbox
-                  size="small"
-                  sx={{ p: 1 }}
-                  checked={allSelected}
-                  indeterminate={someSelected}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={() => toggleCategory(channels)}
-                />
-              </StyledListItemButton>
-              <Collapse in={!collapsed}>
-                {channels.map((channel) => (
-                  <StyledListItemButton
-                    key={channel.id}
-                    sx={[
-                      { py: 0, pl: 6 },
-                      selectedChannels.has(channel.id) && { color: "primary.main" },
-                    ]}
-                    onClick={() => toggleChannel(channel.id)}
-                  >
-                    <StyledListItemIcon>
-                      <span className="material-symbols-outlined" style={{ fontSize: "1.25rem" }}>
-                        tag
-                      </span>
-                    </StyledListItemIcon>
-                    <StyledListItemText primary={channel.name} />
-                    <Checkbox
-                      size="small"
-                      sx={{ p: 1 }}
-                      checked={selectedChannels.has(channel.id)}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={() => toggleChannel(channel.id)}
-                    />
-                  </StyledListItemButton>
-                ))}
-              </Collapse>
-            </div>
+            <CategoryGroup
+              key={categoryName}
+              categoryName={categoryName}
+              channels={channels}
+              allSelected={allSelected}
+              someSelected={someSelected}
+              collapsed={collapsed}
+              selectedChannels={selectedChannels}
+              onToggleChannel={toggleChannel}
+              onToggleCategory={toggleCategory}
+              onToggleCollapse={toggleCollapse}
+            />
           );
         })}
       </StyledList>
