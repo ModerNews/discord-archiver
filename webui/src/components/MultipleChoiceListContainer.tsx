@@ -115,6 +115,7 @@ interface Props {
   error?: string | null;
   sx?: SxProps<Theme>;
   onRefresh?: () => void;
+  onSelectionChange?: (selected: Set<string>) => void;
 }
 
 export default function MultipleChoiceListContainer({
@@ -124,6 +125,7 @@ export default function MultipleChoiceListContainer({
   error,
   sx,
   onRefresh,
+  onSelectionChange,
 }: Props) {
   const [selectedChannels, setSelectedChannels] = useState<Set<string>>(new Set())
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set())
@@ -136,9 +138,10 @@ export default function MultipleChoiceListContainer({
       } else {
         next.add(id);
       }
+      onSelectionChange?.(next);
       return next;
     });
-  }, []);
+  }, [onSelectionChange]);
 
   const toggleCategory = useCallback((channels: Channel[]) => {
     setSelectedChannels((prev) => {
@@ -151,9 +154,10 @@ export default function MultipleChoiceListContainer({
           next.add(ch.id);
         }
       }
+      onSelectionChange?.(next);
       return next;
     });
-  }, []);
+  }, [onSelectionChange]);
 
   const toggleCollapse = useCallback((categoryName: string) => {
     setCollapsedCategories((prev) => {

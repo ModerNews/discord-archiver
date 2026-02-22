@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useMockAPI } from "../contexts/MockAPIContext";
+import { useAPIContext } from "../contexts/APIContext";
 
 interface UseAPIResult<T> {
   data: T | null;
@@ -9,7 +9,7 @@ interface UseAPIResult<T> {
 }
 
 export function useAPI<T>(path: string | null): UseAPIResult<T> {
-  const api = useMockAPI();
+  const api = useAPIContext();
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(path !== null);
   const [error, setError] = useState<string | null>(null);

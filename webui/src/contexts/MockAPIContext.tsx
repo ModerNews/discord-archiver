@@ -1,4 +1,5 @@
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
+import { APIContext, type APIContextValue } from "./APIContext";
 
 const modules = import.meta.glob<{ default: unknown }>("../api/**/*.json", {
   eager: true,
@@ -10,16 +11,10 @@ for (const [path, mod] of Object.entries(modules)) {
   routes.set(key, mod.default);
 }
 
-export interface MockAPIContextValue {
-  fetch: (path: string) => Promise<unknown>;
-}
-
-const MockAPIContext = createContext<MockAPIContextValue | null>(null);
-
 const SIMULATED_DELAY_MS = 300;
 
 export function MockAPIProvider({ children }: { children: ReactNode }) {
-  const value = useMemo<MockAPIContextValue>(
+  const value = useMemo<APIContextValue>(
     () => ({
       fetch: (path: string) =>
         new Promise((resolve, reject) => {
@@ -32,17 +27,18 @@ export function MockAPIProvider({ children }: { children: ReactNode }) {
             }
           }, SIMULATED_DELAY_MS);
         }),
+      post: (path: string, body: unknown) =>
+        new Promise((resolve) => {
+          setTimeout(() => {
+            console.log(`Mock POST ${path}`, body);
+            resolve({ status: "started" });
+          }, SIMULATED_DELAY_MS);
+        }),
     }),
     [],
   );
 
   return (
-    <MockAPIContext.Provider value={value}>{children}</MockAPIContext.Provider>
+    <APIContext.Provider value={value}>{children}</APIContext.Provider>
   );
-}
-
-export function useMockAPI(): MockAPIContextValue {
-  const ctx = useContext(MockAPIContext);
-  if (!ctx) throw new Error("useMockAPI must be used within MockAPIProvider");
-  return ctx;
 }

@@ -24,7 +24,10 @@ ARCHIVE_ROOT = DATA_HOME / "discord-archiver"
 
 DOWNLOAD_SEMAPHORE = asyncio.Semaphore(10)
 
-intents = discord.Intents.default()
+USE_GATEWAY = os.environ.get("DISCORD_GATEWAY", "1") == "1"
+
+intents = discord.Intents.none()
+intents.guilds = True
 intents.message_content = True
 
 client = Client(intents=intents)
@@ -186,27 +189,51 @@ async def cors_middleware(request: web.Request, handler):
 
 
 async def get_servers(request: web.Request) -> web.Response:
+    if USE_GATEWAY:
+        guilds = client.guilds
+    else:
+        guilds = [guild async for guild in client.fetch_guilds()]
+
     servers = [
         {
             "id": str(guild.id),
             "name": guild.name,
             "image": guild.icon.url if guild.icon else "",
         }
-        for guild in client.guilds
+        for guild in guilds
     ]
     return web.json_response(servers)
 
 
 async def get_channels(request: web.Request) -> web.Response:
     guild_id = int(request.match_info["id"])
-    guild = client.get_guild(guild_id)
+
+    if USE_GATEWAY:
+        guild = client.get_guild(guild_id)
+    else:
+        guild = await client.fetch_guild(guild_id)
+
     if guild is None:
         return web.json_response({"error": "Guild not found"}, status=404)
 
-    grouped: dict[str, list[dict]] = defaultdict(list)
-    for channel in guild.text_channels:
-        category = channel.category.name if channel.category else "Uncategorized"
-        grouped[category].append({"id": str(channel.id), "name": channel.name})
+    if USE_GATEWAY:
+        grouped: dict[str, list[dict]] = {}
+        for category, channels in guild.by_category():
+            name = category.name if category else "Uncategorized"
+            tmp = [{"id": str(ch.id), "name": ch.name} for ch in channels if isinstance(ch, discord.TextChannel)]
+            if tmp != []:
+                grouped[name] = tmp
+    else:
+        fetched = await guild.fetch_channels()
+        categories = {
+            ch.id: ch.name for ch in fetched if isinstance(ch, discord.CategoryChannel)
+        }
+        grouped: dict[str, list[dict]] = defaultdict(list)
+        for channel in fetched:
+            if isinstance(channel, discord.CategoryChannel):
+                continue
+            category = categories.get(channel.category_id, "Uncategorized")
+            grouped[category].append({"id": str(channel.id), "name": channel.name})
 
     return web.json_response(dict(grouped))
 
@@ -242,11 +269,13 @@ async def main():
 
     async with client:
         await client.login(os.environ["DISCORD_TOKEN"])
-        print("Logged in as", client.user)
         log.info("Logged in as %s", client.user)
         await site.start()
         log.info("HTTP server listening on http://localhost:8080")
-        await asyncio.Event().wait()
+        if USE_GATEWAY:
+            await client.connect()
+        else:
+            await asyncio.Event().wait()
 
 
 if __name__ == "__main__":

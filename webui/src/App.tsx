@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import {Stack, Typography} from '@mui/material'
 import { Subtitle1Button } from './components/Buttons'
 import StatusIndicator from './components/StatusIndicator'
@@ -7,13 +7,16 @@ import MultipleChoiceListContainer from './components/MultipleChoiceListContaine
 import type { ListItem } from './components/SelectableListContainer'
 import type { ChannelMap } from './components/MultipleChoiceListContainer'
 import { useAPI } from './hooks/useAPI'
+import { useAPIContext } from './contexts/APIContext'
+import { routes } from './api/routes'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const api = useAPIContext();
   const [selectedServer, setSelectedServer] = useState<string | null>(null)
-  const { data: servers, loading: serversLoading, refetch: refreshServers } = useAPI<ListItem[]>('servers/list')
-  const { data: channels, loading: channelsLoading, error: channelsError } = useAPI<ChannelMap>(selectedServer ? `servers/${selectedServer}/channels` : null)
+  const selectedChannelsRef = useRef<Set<string>>(new Set());
+  const { data: servers, loading: serversLoading, refetch: refreshServers } = useAPI<ListItem[]>(routes.serverList)
+  const { data: channels, loading: channelsLoading, error: channelsError } = useAPI<ChannelMap>(selectedServer ? routes.serverChannels(selectedServer) : null)
 
   return (
     <Stack
@@ -50,11 +53,19 @@ function App() {
                 items={selectedServer ? (channels ?? null) : null}
                 loading={channelsLoading}
                 error={channelsError}
+                onSelectionChange={useCallback((s: Set<string>) => { selectedChannelsRef.current = s; }, [])}
             />
         </Stack>
         <Subtitle1Button
             variant='contained'
             startIcon={<span className="material-symbols-outlined">archive</span>}
+            disabled={!selectedServer}
+            onClick={() => {
+                const channels = [...selectedChannelsRef.current];
+                if (channels.length > 0) {
+                    api.post(routes.archive, { channels });
+                }
+            }}
             sx={{
                 mt: 'auto',
                 mb: 'env(safe-area-inset-bottom, 16px)',
