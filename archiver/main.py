@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import os
 import time
@@ -7,6 +8,8 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+
+import json
 
 import aiohttp
 import asyncio
@@ -35,6 +38,7 @@ client = Client(intents=intents)
 
 @dataclass
 class ArchiveStats:
+    _stream: web.StreamResponse | None = field(default=None, repr=False)
     messages: int = 0
     attachments_total: int = 0
     attachments_downloaded: int = 0
@@ -45,6 +49,20 @@ class ArchiveStats:
     @property
     def elapsed(self) -> float:
         return time.monotonic() - self.start_time
+
+    def to_dict(self) -> dict:
+        return {
+            "messages": self.messages,
+            "attachments_total": self.attachments_total,
+            "attachments_downloaded": self.attachments_downloaded,
+            "attachments_failed": self.attachments_failed,
+            "bytes_downloaded": self.bytes_downloaded,
+            "elapsed": round(self.elapsed, 2),
+        }
+
+    async def notify(self):
+        if self._stream is not None:
+            await self._stream.write(json.dumps(self.to_dict()).encode() + b"\n")
 
     def log_summary(self):
         log.info(
@@ -117,13 +135,16 @@ async def download_attachment(
                         "Downloaded %s (%d/%d)",
                         dest.name, stats.attachments_downloaded, stats.attachments_total,
                     )
+                    await stats.notify()
                     return
             except Exception:
                 log.exception("Failed to download %s", url)
                 stats.attachments_failed += 1
+                await stats.notify()
                 return
         log.error("Giving up on %s after %d attempts", dest.name, max_retries)
         stats.attachments_failed += 1
+        await stats.notify()
 
 
 async def archive_channel(channel_id: int, stats: ArchiveStats):
@@ -147,6 +168,7 @@ async def archive_channel(channel_id: int, stats: ArchiveStats):
     stats.messages += len(messages)
     stats.attachments_total += len(download_pairs)
     log.info("Fetched %d messages, %d attachments to download", len(messages), len(download_pairs))
+    await stats.notify()
 
     if download_pairs:
         async with aiohttp.ClientSession() as session:
@@ -168,8 +190,7 @@ async def archive_channel(channel_id: int, stats: ArchiveStats):
     json_path.write_text(archive.model_dump_json(indent=2))
 
 
-async def run_archive_task(task: TaskDefinition):
-    stats = ArchiveStats()
+async def run_archive_task(task: TaskDefinition, stats: ArchiveStats):
     log.info("Processing archive task: %d channels", len(task.channels))
     for channel_id in task.channels:
         await archive_channel(int(channel_id), stats)
@@ -238,11 +259,32 @@ async def get_channels(request: web.Request) -> web.Response:
     return web.json_response(dict(grouped))
 
 
-async def post_archive(request: web.Request) -> web.Response:
+_archive_tasks: dict[str, asyncio.Task] = {}
+
+async def post_archive(request: web.Request) -> web.StreamResponse:
     body = await request.json()
-    task = TaskDefinition(**body)
-    asyncio.create_task(run_archive_task(task))
-    return web.json_response({"status": "started"})
+    task_def = TaskDefinition(**body)
+
+    resp = web.StreamResponse(
+        headers={
+            "Content-Type": "application/x-ndjson",
+            "Access-Control-Allow-Origin": "*",
+        },
+    )
+    await resp.prepare(request)
+
+    stats = ArchiveStats(_stream=resp)
+    bg_task = asyncio.create_task(run_archive_task(task_def, stats))
+    _archive_tasks[str(id(bg_task))] = bg_task
+    try:
+        await bg_task
+    except ConnectionResetError:
+        pass
+    finally:
+        _archive_tasks.pop(str(id(bg_task)), None)
+
+    await resp.write_eof()
+    return resp
 
 
 async def get_health(request: web.Request) -> web.Response:
