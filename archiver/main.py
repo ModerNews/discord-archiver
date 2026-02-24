@@ -263,6 +263,8 @@ _archive_tasks: dict[str, asyncio.Task] = {}
 
 async def post_archive(request: web.Request) -> web.StreamResponse:
     body = await request.json()
+    if not isinstance(body, dict):
+        return web.json_response({"error": "Request body must be a JSON object"}, status=400)
     task_def = TaskDefinition(**body)
 
     resp = web.StreamResponse(
@@ -274,13 +276,24 @@ async def post_archive(request: web.Request) -> web.StreamResponse:
     await resp.prepare(request)
 
     stats = ArchiveStats(_stream=resp)
+
+    async def periodic_notify(interval: float = 0.5):
+        try:
+            while True:
+                await asyncio.sleep(interval)
+                await stats.notify()
+        except asyncio.CancelledError:
+            pass
+
     bg_task = asyncio.create_task(run_archive_task(task_def, stats))
+    ticker = asyncio.create_task(periodic_notify())
     _archive_tasks[str(id(bg_task))] = bg_task
     try:
         await bg_task
     except ConnectionResetError:
         pass
     finally:
+        ticker.cancel()
         _archive_tasks.pop(str(id(bg_task)), None)
 
     await resp.write_eof()
