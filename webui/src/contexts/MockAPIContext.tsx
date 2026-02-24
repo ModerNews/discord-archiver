@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { APIContext, type APIContextValue } from "./APIContext";
+import ndjsonRaw from "../api/archive.ndjson?raw";
 
 const modules = import.meta.glob<{ default: unknown }>("../api/**/*.json", {
   eager: true,
@@ -12,6 +13,8 @@ for (const [path, mod] of Object.entries(modules)) {
 }
 
 const SIMULATED_DELAY_MS = 300;
+
+const ndjsonLines = ndjsonRaw.split("\n").filter((l) => l.trim() !== "");
 
 export function MockAPIProvider({ children }: { children: ReactNode }) {
   const value = useMemo<APIContextValue>(
@@ -33,6 +36,38 @@ export function MockAPIProvider({ children }: { children: ReactNode }) {
             console.log(`Mock POST ${path}`, body);
             resolve({ status: "started" });
           }, SIMULATED_DELAY_MS);
+        }),
+      postRaw: (_path: string, _body: unknown, signal?: AbortSignal) =>
+        new Promise<Response>((resolve) => {
+          const encoder = new TextEncoder();
+          let index = 0;
+          const stream = new ReadableStream<Uint8Array>({
+            start(controller) {
+              const push = () => {
+                if (signal?.aborted) {
+                  controller.close();
+                  return;
+                }
+                if (index >= ndjsonLines.length) {
+                  controller.close();
+                  return;
+                }
+                controller.enqueue(encoder.encode(ndjsonLines[index++] + "\n"));
+                setTimeout(push, SIMULATED_DELAY_MS);
+              };
+              setTimeout(push, SIMULATED_DELAY_MS);
+            },
+          });
+
+          signal?.addEventListener("abort", () => stream.cancel(), {
+            once: true,
+          });
+
+          resolve(
+            new Response(stream, {
+              headers: { "Content-Type": "application/x-ndjson" },
+            }),
+          );
         }),
     }),
     [],
