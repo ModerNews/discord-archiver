@@ -1,5 +1,21 @@
-import { type ReactNode } from 'react'
-import { type SxProps, type Theme, CircularProgress, Collapse, Divider, IconButton, List, ListItemButton, ListItemAvatar, ListItemIcon, ListItemText, Paper, Stack, Typography, styled } from '@mui/material'
+import { type ReactNode } from "react";
+import {
+  type SxProps,
+  type Theme,
+  CircularProgress,
+  Collapse,
+  Divider,
+  IconButton,
+  List,
+  ListItemButton,
+  ListItemAvatar,
+  ListItemIcon,
+  ListItemText,
+  Paper,
+  Stack,
+  Typography,
+  styled,
+} from "@mui/material";
 
 export const StyledList = styled(List)(({ theme }) => ({
   paddingTop: 0,
@@ -36,7 +52,13 @@ interface Props {
   children?: ReactNode;
 }
 
-export default function ListContainer({ title, loading, action, sx, children }: Props) {
+export default function ListContainer({
+  title,
+  loading,
+  action,
+  sx,
+  children,
+}: Props) {
   return (
     <Paper
       sx={[
@@ -52,15 +74,18 @@ export default function ListContainer({ title, loading, action, sx, children }: 
         ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
       ]}
     >
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-      >
+      <Stack direction="row" justifyContent="space-between" alignItems="center">
         <Typography variant="subtitle1">{title}</Typography>
         {action && (
-          <IconButton size="small" onClick={action.onClick} sx={{ color: "text.secondary" }}>
-            <span className="material-symbols-outlined" style={{ fontSize: "1.25rem" }}>
+          <IconButton
+            size="small"
+            onClick={action.onClick}
+            sx={{ color: "text.secondary" }}
+          >
+            <span
+              className="material-symbols-outlined"
+              style={{ fontSize: "1.25rem" }}
+            >
               {action.icon}
             </span>
           </IconButton>
@@ -87,9 +112,7 @@ export default function ListContainer({ title, loading, action, sx, children }: 
             <CircularProgress size={32} />
           </Stack>
         ) : (
-          <Stack sx={{ overflowY: "auto", minHeight: 0 }}>
-            {children}
-          </Stack>
+          <Stack sx={{ overflowY: "auto", minHeight: 0 }}>{children}</Stack>
         )}
       </Collapse>
     </Paper>

@@ -38,7 +38,5 @@ export function MockAPIProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  return (
-    <APIContext.Provider value={value}>{children}</APIContext.Provider>
-  );
+  return <APIContext.Provider value={value}>{children}</APIContext.Provider>;
 }
