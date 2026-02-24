@@ -14,27 +14,27 @@ export default function StatusIndicator() {
       <Typography variant="body2" color="text.secondary">
         Status: Healthy
       </Typography>
-        <Tooltip 
-          title="Detailed status information goes here" 
-          arrow
-          placement="top"
+      <Tooltip
+        title="Detailed status information goes here"
+        arrow
+        placement="top"
+      >
+        <Box
+          component="span"
+          className="material-symbols-outlined"
+          sx={{
+            fontSize: "1.2rem",
+            color: "text.secondary",
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            userSelect: "none",
+            "&:hover": { color: "text.primary" },
+          }}
         >
-          <Box 
-            component="span" 
-            className="material-symbols-outlined" 
-            sx={{ 
-              fontSize: "1.2rem", 
-              color: "text.secondary", 
-              cursor: "pointer", 
-              display: "inline-flex",
-              alignItems: "center",
-              userSelect: "none",
-              '&:hover': { color: 'text.primary' } 
-            }}
-          >
-            info
-          </Box>
-        </Tooltip>
+          info
+        </Box>
+      </Tooltip>
     </Stack>
   );
 }

@@ -9,8 +9,6 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-import json
-
 import aiohttp
 import asyncio
 import discord
@@ -66,8 +64,7 @@ class ArchiveStats:
 
     def log_summary(self):
         log.info(
-            "Archive complete: %d messages, %d/%d attachments downloaded (%d failed), "
-            "%.1f MB, %.1fs elapsed",
+            "Archive complete: %d messages, %d/%d attachments downloaded (%d failed), %.1f MB, %.1fs elapsed",
             self.messages,
             self.attachments_downloaded,
             self.attachments_total,
@@ -100,15 +97,15 @@ def serialize_message(msg: discord.Message) -> Message:
             for att in msg.attachments
         ],
         embeds=[dict(embed.to_dict()) for embed in msg.embeds],
-        reactions=[
-            Reaction(emoji=str(r.emoji), count=r.count)
-            for r in msg.reactions
-        ],
+        reactions=[Reaction(emoji=str(r.emoji), count=r.count) for r in msg.reactions],
     )
 
 
 async def download_attachment(
-    session: aiohttp.ClientSession, url: str, dest: Path, stats: ArchiveStats,
+    session: aiohttp.ClientSession,
+    url: str,
+    dest: Path,
+    stats: ArchiveStats,
 ):
     max_retries = 5
     async with DOWNLOAD_SEMAPHORE:
@@ -121,7 +118,7 @@ async def download_attachment(
                         await asyncio.sleep(retry_after)
                         continue
                     if resp.status in (500, 502, 503, 504):
-                        delay = 2 ** attempt
+                        delay = 2**attempt
                         log.warning("%s on %s, retrying in %ds", resp.status, dest.name, delay)
                         await asyncio.sleep(delay)
                         continue
@@ -133,7 +130,9 @@ async def download_attachment(
                     stats.bytes_downloaded += len(data)
                     log.info(
                         "Downloaded %s (%d/%d)",
-                        dest.name, stats.attachments_downloaded, stats.attachments_total,
+                        dest.name,
+                        stats.attachments_downloaded,
+                        stats.attachments_total,
                     )
                     await stats.notify()
                     return
@@ -172,10 +171,7 @@ async def archive_channel(channel_id: int, stats: ArchiveStats):
 
     if download_pairs:
         async with aiohttp.ClientSession() as session:
-            tasks = [
-                download_attachment(session, url, path, stats)
-                for url, path in download_pairs
-            ]
+            tasks = [download_attachment(session, url, path, stats) for url, path in download_pairs]
             await asyncio.gather(*tasks)
 
     archive = ChannelArchive(
@@ -246,9 +242,7 @@ async def get_channels(request: web.Request) -> web.Response:
                 grouped[name] = tmp
     else:
         fetched = await guild.fetch_channels()
-        categories = {
-            ch.id: ch.name for ch in fetched if isinstance(ch, discord.CategoryChannel)
-        }
+        categories = {ch.id: ch.name for ch in fetched if isinstance(ch, discord.CategoryChannel)}
         grouped: dict[str, list[dict]] = defaultdict(list)
         for channel in fetched:
             if isinstance(channel, discord.CategoryChannel):
@@ -260,6 +254,7 @@ async def get_channels(request: web.Request) -> web.Response:
 
 
 _archive_tasks: dict[str, asyncio.Task] = {}
+
 
 async def post_archive(request: web.Request) -> web.StreamResponse:
     body = await request.json()
@@ -301,10 +296,12 @@ async def post_archive(request: web.Request) -> web.StreamResponse:
 
 
 async def get_health(request: web.Request) -> web.Response:
-    return web.json_response({
-        "user": str(client.user),
-        "logged_in": client.user is not None,
-    })
+    return web.json_response(
+        {
+            "user": str(client.user),
+            "logged_in": client.user is not None,
+        }
+    )
 
 
 def create_app() -> web.Application:

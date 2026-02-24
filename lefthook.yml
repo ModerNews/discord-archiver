@@ -1,0 +1,28 @@
+---
+pre-commit:
+  parallel: true
+  commands:
+    ruff-check:
+      root: archiver/
+      glob: "archiver/**/*.py"
+      run: uv run ruff check --fix {staged_files}
+      fail_text: "ruff not found — run: cd archiver && uv sync"
+    ruff-format:
+      root: archiver/
+      glob: "archiver/**/*.py"
+      run: uv run ruff format {staged_files}
+      fail_text: "ruff not found — run: cd archiver && uv sync"
+    eslint:
+      root: webui/
+      glob: "src/**/*.{ts,tsx}"
+      run: npx eslint {staged_files}
+      fail_text: "eslint not found — run: cd webui && npm install"
+    prettier:
+      root: webui/
+      glob: "**/*.{ts,tsx,css,json}"
+      run: npx prettier --write {staged_files}
+      fail_text: "prettier not found — run: cd webui && npm install"
+    yamllint:
+      glob: "**/*.{yml,yaml}"
+      run: yamllint {staged_files}
+      fail_text: "yamllint not found — install with: pip install yamllint"

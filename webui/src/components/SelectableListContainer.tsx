@@ -5,7 +5,12 @@ import {
   Collapse,
   Radio,
 } from "@mui/material";
-import ListContainer, { StyledList, StyledListItemButton, StyledListItemAvatar, StyledListItemText } from "./ListContainer";
+import ListContainer, {
+  StyledList,
+  StyledListItemButton,
+  StyledListItemAvatar,
+  StyledListItemText,
+} from "./ListContainer";
 import { useState } from "react";
 
 export interface ListItem {
@@ -31,7 +36,7 @@ export default function SelectableListContainer({
   onSelect,
   onRefresh,
 }: Props) {
-  const [selectedServer, setSelectedServer] = useState<string | null>(null)
+  const [selectedServer, setSelectedServer] = useState<string | null>(null);
 
   const handleGuildChange = (id: string) => {
     const next = selectedServer === id ? null : id;
@@ -48,7 +53,10 @@ export default function SelectableListContainer({
     >
       <StyledList>
         {items.map((item) => (
-          <Collapse key={item.id} in={!selectedServer || item.id === selectedServer}>
+          <Collapse
+            key={item.id}
+            in={!selectedServer || item.id === selectedServer}
+          >
             <StyledListItemButton onClick={() => handleGuildChange(item.id)}>
               <StyledListItemAvatar>
                 <Avatar
@@ -59,7 +67,14 @@ export default function SelectableListContainer({
                   src={item.image}
                 />
               </StyledListItemAvatar>
-              <StyledListItemText primary={item.name} sx={item.id === selectedServer ? { color: "primary.main" } : undefined} />
+              <StyledListItemText
+                primary={item.name}
+                sx={
+                  item.id === selectedServer
+                    ? { color: "primary.main" }
+                    : undefined
+                }
+              />
               <Radio
                 size="small"
                 checked={item.id === selectedServer}
